@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Builds the PWA from ../yokdil-cep-kocu.html. Run: python3 build.py"""
+"""Builds the PWA from kaynak/kelime-duragi-yokdil.html. Run: python3 build.py"""
 import hashlib, json, pathlib
 here = pathlib.Path(__file__).parent
-src = (here.parent / 'yokdil-cep-kocu.html').read_text(encoding='utf8')
+src = (here / 'kaynak' / 'kelime-duragi-yokdil.html').read_text(encoding='utf8')
 assert src.startswith('<meta charset="utf-8">\n')
 body = src[len('<meta charset="utf-8">\n'):]
 head = '''<!doctype html>
@@ -19,6 +19,7 @@ head = '''<!doctype html>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Kelime Durağı">
 <meta name="robots" content="noindex, nofollow">
+<style>body{margin:0}</style>
 '''
 sw_reg = '''<script>
 /* PWA: offline cache; a new version activates on the next launch */
