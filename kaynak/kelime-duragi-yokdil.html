@@ -72,6 +72,11 @@
 
 *{box-sizing:border-box}
 html,body{min-height:100%}
+/* Scroll bars: hidden on every device; scrolling itself still works */
+@supports selector(::-webkit-scrollbar){
+::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+}
+*{scrollbar-width:none!important}
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.5;-webkit-tap-highlight-color:transparent}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--hero)}
 button,a{font:inherit;color:inherit;cursor:pointer}
