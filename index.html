@@ -711,14 +711,19 @@ span.chip{cursor:default;min-height:36px;font-weight:400}
 .ga-h .c{margin-left:auto;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .ga-h i{font-style:normal;font-size:14px;color:var(--muted);transition:transform .34s cubic-bezier(.2,.7,.2,1)}
 .ga.open .ga-h i{transform:rotate(180deg)}
-.ga-x{display:grid;grid-template-rows:0fr;transition:grid-template-rows .42s cubic-bezier(.4,0,.2,1)}
+/* while a group is open its name stays under the header: you always see where you are and can close it from there */
+.ga.open>h3,.ga.mv>h3{position:sticky;top:calc(52px + env(safe-area-inset-top,0px));z-index:1;background:var(--surface);box-shadow:0 1px 0 var(--line)}
+:root[data-fs="s"] .ga>h3{top:calc(57.5px + env(safe-area-inset-top,0px))}
+:root[data-fs="l"] .ga>h3{top:calc(45px + env(safe-area-inset-top,0px))}
+@media (orientation:landscape) and (max-height:520px){:root .g-topic .ga>h3{top:0}}
+.ga-x{display:grid;grid-template-rows:0fr}
 .ga.open .ga-x{grid-template-rows:1fr}
 .ga-in{min-height:0;overflow:hidden;opacity:0;transition:opacity .34s ease-out}
 .ga.open .ga-in{opacity:1}
 .ga-in h4{margin:0;padding:8px 0 4px;font-family:var(--f-body);font-size:13px;font-weight:700;color:var(--accent-ink)}
 .ga-in h4 small{font-weight:400}
 .ga-in>:last-child{padding-bottom:8px}
-@media (prefers-reduced-motion: reduce){.ga-x,.ga-in,.ga-h i{transition:none}}
+@media (prefers-reduced-motion: reduce){.ga-in,.ga-h i{transition:none}}
 .note{font-size:14px;color:var(--muted);margin:0}
 
 /* Dictionary */
@@ -1466,6 +1471,24 @@ function gSections(t){
   if(t==='other'){const l=byCat('other'),k=otherPart(l);return ['Miktar','Zamir','Zarf ve diğer'].map((n,i)=>[n,()=>w(l.filter((x,j)=>k[j]===i))])}
   return [];
 }
+/* open or close one group of the connector map. Opening brings the group into view: its last line above the bottom menu, or,
+   if it is taller than the screen, its name right under the header. Closing puts its name back where it was tapped.
+   Height and scrolling run on one clock; a touch or the wheel takes over the scrolling at once */
+const GAT={};
+function gToggle(o,v){const op=!o.classList.contains('open'),x=o.querySelector('.ga-x'),n=x.firstElementChild,h=o.firstElementChild;
+  if(o._stop)o._stop();
+  const bar=document.querySelector('.top'),head=getComputedStyle(bar).position==='sticky'?Math.max(0,bar.getBoundingClientRect().bottom):0,nav=document.querySelector('.tabs').getBoundingClientRect().top;
+  const y0=window.scrollY,top=o.getBoundingClientRect().top,hh=h.getBoundingClientRect().height,full=n.scrollHeight*(hh/h.offsetHeight||1),now=x.getBoundingClientRect().height,r0=Math.min(1,now/(full||1)),r1=op?1:0;let to=y0;
+  if(op){GAT[v]=top;to=y0+Math.max(0,Math.min(top+hh+full+8-nav,top-head))}
+  else{const at=Math.max(head,Math.min(GAT[v]==null?head:GAT[v],nav-hh));if(GAT[v]!=null||top<head)to=y0+top-at;to=Math.max(0,Math.min(y0,to,document.documentElement.scrollHeight-now-innerHeight))}
+  GOPEN[op?'add':'delete'](v);o.classList.toggle('open',op);h.firstElementChild.setAttribute('aria-expanded',op);if(op)n.removeAttribute('inert');else n.setAttribute('inert','');
+  if(mvOff()){window.scrollTo(0,to);return}
+  const ms=op?520:600,evs=['touchstart','wheel','keydown'],free=()=>{follow=false};let id=0,t0=0,follow=Math.abs(to-y0)>1;
+  const stop=()=>{cancelAnimationFrame(id);evs.forEach(e=>removeEventListener(e,free));x.style.gridTemplateRows='';o.classList.remove('mv');o._stop=null};
+  o._stop=()=>{const r=x.style.gridTemplateRows;stop();x.style.gridTemplateRows=r};
+  o.classList.add('mv');x.style.gridTemplateRows=r0+'fr';evs.forEach(e=>addEventListener(e,free,{passive:true}));
+  const step=t=>{if(!o.isConnected){stop();return}t0=t0||t;const p=Math.min(1,(t-t0)/ms),k=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+    x.style.gridTemplateRows=r0+(r1-r0)*k+'fr';if(follow)window.scrollTo(0,y0+(to-y0)*k);if(p<1)id=requestAnimationFrame(step);else stop()};id=requestAnimationFrame(step)}
 const gIdx=n=>Math.min(GSEG[GT]||0,n-1);
 function prepList(k){const r=PREPS.filter(p=>(!k||p[1].includes(k))&&(!prepQ||norm(p.join(' ')).includes(norm(prepQ))));
   return `<p class="sr" role="status">${r.length} kullanım</p>`+(r.length?gCard(`<dl class="gd gu">${gBy(r,0).map(([w,u])=>`<div><dt lang="en">${esc(w).replace('withs','with&shy;s')}</dt><dd>${u.map(p=>{const n=[p[1]===k?'':p[1],p[3]].filter(Boolean).map(esc).join(' · ');return `<div class="pu"><span>${esc(p[2])}</span>${n?`<small>${n}</small>`:''}</div>`}).join('')}</dd></div>`).join('')}</dl>`):'<div class="gp empty">Eşleşen edat yok.</div>')}
@@ -1556,7 +1579,7 @@ document.addEventListener('click',e=>{
       break}
     case 'gseg':{const o=gIdx(99),i=+v;if(i===o)break;GSEG[GT]=i;b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
       const g=$('#gbody');g.innerHTML=gSections(GT)[i][1]();const y=g.getBoundingClientRect().top-b.closest('.g-segw').getBoundingClientRect().bottom;if(y<0)window.scrollBy(0,y);softIn(g,i>o?36:-36,0);break}
-    case 'gacc':{const o=b.closest('.ga'),op=!o.classList.contains('open'),n=o.querySelector('.ga-in');GOPEN[op?'add':'delete'](v);o.classList.toggle('open',op);b.setAttribute('aria-expanded',op);if(op)n.removeAttribute('inert');else n.setAttribute('inert','');break}
+    case 'gacc':gToggle(b.closest('.ga'),v);break;
     case 'cardok':cardAnswer(true);break;
     case 'cardno':cardAnswer(false);break;
     case 'qmode':Q.mode=v;if(v==='rel'&&!['links','trans','conj','phr','fav','wrong'].includes(Q.pool))Q.pool='links';if(v!=='rel'&&Q.pool==='links')Q.pool='all';render();break;
